@@ -1,0 +1,5 @@
+{
+  "name": "Coup Online: AI Edition",
+  "description": "A web-based implementation of the popular board game Coup. Play against Gemini AI agents in a battle of deception and deduction.",
+  "requestFramePermissions": []
+}
