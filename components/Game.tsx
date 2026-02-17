@@ -598,7 +598,6 @@ export const Game: React.FC<GameProps> = ({ username, onExit }) => {
 
   const me = getPlayer(INITIAL_PLAYER_ID);
 
-  // FIX: Handle Loading State to prevent crash accessing 'me'
   if (!me) {
       return (
           <div className="flex h-screen items-center justify-center bg-slate-50">
@@ -618,18 +617,23 @@ export const Game: React.FC<GameProps> = ({ username, onExit }) => {
       const isLoser = gameState.turnPhase === TurnPhase.LOSING_INFLUENCE && gameState.pendingAction?.targetId === player.id;
 
       return (
-          <div key={player.id} className={`p-4 rounded-xl transition-all duration-300 ${isActive ? 'bg-indigo-100 ring-2 ring-indigo-500 scale-[1.02]' : 'bg-white shadow-sm'} ${player.isDead ? 'opacity-50 grayscale' : ''}`}>
-              <div className="flex justify-between items-center mb-2">
-                  <span className="font-bold text-lg flex items-center gap-2">
-                      {player.name}
-                      {isActive && <span className="text-xs bg-indigo-500 text-white px-2 py-0.5 rounded-full animate-pulse">Active</span>}
-                      {player.isDead && <span className="text-xs bg-red-600 text-white px-2 py-0.5 rounded-full">Eliminated</span>}
-                  </span>
-                  <div className="flex items-center gap-1 text-amber-600 font-bold">
-                      <span className="text-xl">💰</span> {player.coins}
+          <div key={player.id} className={`relative p-5 rounded-3xl border transition-all duration-500 backdrop-blur-md ${isActive ? 'bg-indigo-100/80 border-indigo-400 shadow-xl shadow-indigo-200/50 scale-[1.02] z-10' : 'bg-white/60 border-white/50 shadow-lg hover:bg-white/70'} ${player.isDead ? 'opacity-50 grayscale' : ''}`}>
+              <div className="flex justify-between items-center mb-3">
+                  <div className="flex flex-col">
+                    <span className="font-black text-lg text-slate-800 tracking-tight flex items-center gap-2">
+                        {player.name}
+                        {isActive && <span className="flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse"></span>}
+                    </span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{player.isAI ? 'BOT' : 'OPERATOR'}</span>
+                  </div>
+                  <div className="flex items-center gap-2 bg-amber-100/80 px-3 py-1 rounded-full border border-amber-200 shadow-sm">
+                      <span className="text-xl">💰</span> <span className="font-bold text-amber-700">{player.coins}</span>
                   </div>
               </div>
-              <div className="flex gap-2 justify-center">
+              
+              {player.isDead && <div className="absolute inset-0 flex items-center justify-center z-20 bg-slate-100/50 rounded-3xl backdrop-blur-[2px] font-black text-red-500 tracking-widest text-xl rotate-[-10deg] border-4 border-red-500/20">ELIMINATED</div>}
+
+              <div className="flex gap-3 justify-center">
                   {player.hand.map(card => (
                       <CardComponent 
                         key={card.id} 
@@ -637,7 +641,7 @@ export const Game: React.FC<GameProps> = ({ username, onExit }) => {
                         isRevealed={card.isRevealed || isMe || player.isDead} // Always show own cards or dead players
                         selectable={isMe && isLoser && !card.isRevealed}
                         onClick={() => isMe && isLoser && !card.isRevealed && killCard(player.id, card.id)}
-                        className={isMe && isLoser && !card.isRevealed ? 'ring-4 ring-red-500 cursor-pointer' : ''}
+                        className={isMe && isLoser && !card.isRevealed ? 'ring-4 ring-red-500 cursor-pointer shadow-red-300' : ''}
                       />
                   ))}
               </div>
@@ -646,171 +650,214 @@ export const Game: React.FC<GameProps> = ({ username, onExit }) => {
   };
   
   return (
-    <div className="flex flex-col h-screen max-w-6xl mx-auto p-2 md:p-4">
+    <div className="flex flex-col h-screen max-w-7xl mx-auto p-4 md:p-6 gap-6">
       {/* Header */}
-      <header className="flex justify-between items-center mb-4">
-          <h1 className="text-2xl font-black tracking-tighter text-indigo-900">COUP <span className="text-indigo-400 text-sm font-normal">ONLINE</span></h1>
-          <button onClick={onExit} className="text-slate-400 hover:text-slate-600 text-sm">Exit Game</button>
+      <header className="flex justify-between items-center px-2">
+          <div className="flex items-center gap-3">
+            <div className="bg-indigo-600 h-10 w-10 rounded-xl flex items-center justify-center text-white font-black text-xl shadow-lg shadow-indigo-300">C</div>
+            <h1 className="text-3xl font-black tracking-tighter text-slate-800">COUP <span className="text-indigo-500 font-bold tracking-normal text-sm ml-1 bg-indigo-50 px-2 py-1 rounded-lg">ONLINE</span></h1>
+          </div>
+          <button onClick={onExit} className="text-slate-500 font-bold hover:text-red-500 hover:bg-red-50 px-4 py-2 rounded-xl transition-all">Exit Operation</button>
       </header>
 
       {/* Game Area */}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden">
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-6 min-h-0">
           
           {/* Left: Opponents & Logs */}
-          <div className="md:col-span-3 flex flex-col gap-4 overflow-hidden">
-              <div className="flex-1 flex flex-col gap-2 overflow-y-auto">
+          <div className="md:col-span-3 flex flex-col gap-6 min-h-0">
+              <div className="flex-1 flex flex-col gap-4 overflow-y-auto pr-2 scrollbar-hide">
                 {gameState.players.filter(p => p.id !== INITIAL_PLAYER_ID).map(p => renderPlayerArea(p))}
               </div>
               
               {/* Log Panel */}
-              <div className="h-64 bg-white rounded-xl shadow-inner p-3 overflow-y-auto text-sm border border-slate-200 scrollbar-hide" ref={scrollRef}>
-                  {gameState.logs.map(log => (
-                      <div key={log.id} className={`mb-1.5 ${log.type === 'action' ? 'text-indigo-600 font-medium' : log.type === 'alert' ? 'text-red-500 font-bold' : log.type === 'success' ? 'text-emerald-600' : 'text-slate-500'}`}>
-                          <span className="opacity-50 text-xs mr-1">[{new Date(log.timestamp).toLocaleTimeString([], {hour12:false, minute:'2-digit', second:'2-digit'})}]</span>
-                          {log.message}
-                      </div>
-                  ))}
+              <div className="h-72 bg-white/40 backdrop-blur-xl rounded-[2rem] border border-white/50 shadow-xl flex flex-col overflow-hidden">
+                  <div className="px-5 py-3 border-b border-white/30 bg-white/20">
+                      <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">Mission Log</h3>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-hide" ref={scrollRef}>
+                      {gameState.logs.map(log => (
+                          <div key={log.id} className={`p-3 rounded-2xl text-sm leading-relaxed backdrop-blur-sm shadow-sm border ${
+                              log.type === 'action' ? 'bg-indigo-50/80 border-indigo-100 text-indigo-900' : 
+                              log.type === 'alert' ? 'bg-red-50/80 border-red-100 text-red-900 font-medium' : 
+                              log.type === 'success' ? 'bg-emerald-50/80 border-emerald-100 text-emerald-900' : 
+                              'bg-white/50 border-white/60 text-slate-600'
+                          }`}>
+                              <span className="opacity-40 text-[10px] font-mono mr-2 block mb-1">
+                                  {new Date(log.timestamp).toLocaleTimeString([], {hour12:false, minute:'2-digit', second:'2-digit'})}
+                              </span>
+                              {log.message}
+                          </div>
+                      ))}
+                  </div>
               </div>
           </div>
 
           {/* Center: Main Table */}
-          <div className="md:col-span-6 flex flex-col items-center justify-center relative bg-indigo-50/50 rounded-3xl border-2 border-dashed border-indigo-100 p-4">
+          <div className="md:col-span-6 flex flex-col relative rounded-[3rem] bg-indigo-50/40 backdrop-blur-xl border border-white/60 shadow-[0_20px_50px_-12px_rgba(79,70,229,0.15)] overflow-hidden">
+              
+              <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03] pointer-events-none"></div>
+
               {/* Phase Indicator */}
-              <div className="absolute top-4 bg-white/80 backdrop-blur px-4 py-1 rounded-full shadow-sm text-sm font-semibold text-indigo-800">
-                  {gameState.turnPhase.replace(/_/g, ' ')}
+              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20">
+                  <div className="bg-white/80 backdrop-blur-md px-6 py-2 rounded-full shadow-lg border border-white/50 text-xs font-black uppercase tracking-[0.2em] text-indigo-900">
+                      {gameState.turnPhase.replace(/_/g, ' ')}
+                  </div>
               </div>
 
-              {/* Pending Action Display */}
-              {gameState.pendingAction && (
-                  <div className="mb-8 text-center animate-slide-up">
-                      <div className="text-slate-400 text-xs uppercase tracking-widest mb-1">Current Action</div>
-                      <div className="text-2xl font-bold text-slate-800">
-                          {gameState.pendingAction.type}
-                      </div>
-                      <div className="text-slate-500">
-                          by {getPlayer(gameState.pendingAction.sourceId)?.name}
-                      </div>
-                      {gameState.pendingAction.blockedBy && (
-                          <div className="mt-2 bg-red-100 text-red-700 px-3 py-1 rounded-lg text-sm font-bold">
-                              BLOCKED BY {getPlayer(gameState.pendingAction.blockedBy)?.name} ({gameState.pendingAction.blockCard})
+              <div className="flex-1 flex flex-col items-center justify-center p-8 z-10">
+                  {/* Pending Action Display */}
+                  {gameState.pendingAction ? (
+                      <div className="text-center animate-slide-up bg-white/60 backdrop-blur-lg p-8 rounded-[2.5rem] shadow-2xl border border-white/60 max-w-sm w-full">
+                          <div className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-3">Current Operation</div>
+                          <div className="text-4xl font-black text-indigo-900 mb-1 tracking-tight">
+                              {gameState.pendingAction.type}
                           </div>
-                      )}
-                  </div>
-              )}
+                          <div className="text-slate-500 font-medium text-lg mb-6">
+                              <span className="text-slate-400 text-sm">initiated by</span> <br/>
+                              <span className="text-indigo-600 font-bold">{getPlayer(gameState.pendingAction.sourceId)?.name}</span>
+                          </div>
+                          {gameState.pendingAction.blockedBy && (
+                              <div className="mt-4 bg-red-500/10 border border-red-500/20 text-red-600 px-4 py-3 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 animate-pulse">
+                                  <span>🛑</span>
+                                  <span>BLOCKED BY {getPlayer(gameState.pendingAction.blockedBy)?.name} ({gameState.pendingAction.blockCard})</span>
+                              </div>
+                          )}
+                      </div>
+                  ) : (
+                      <div className="text-slate-300 font-bold text-2xl tracking-widest uppercase opacity-50">
+                          Waiting for intel...
+                      </div>
+                  )}
+              </div>
 
-              {/* Interaction Buttons (Reaction) */}
-              {gameState.turnPhase === TurnPhase.WAITING_FOR_INTERRUPT && !isMyTurn && !me.isDead && (
-                  <div className="flex gap-2 flex-wrap justify-center">
-                      <button onClick={() => { /* Wait/Pass */ }} className="bg-slate-200 hover:bg-slate-300 text-slate-600 px-6 py-2 rounded-lg font-bold">
-                          Pass
-                      </button>
-                      <button onClick={() => handleChallenge(me.id)} className="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg font-bold shadow-lg shadow-red-200">
-                          Challenge!
-                      </button>
-                      {/* Show Block options if applicable */}
-                      {BLOCK_CLAIMS[gameState.pendingAction!.type]?.map(card => (
-                           <button key={card} onClick={() => handleBlock(me.id, card)} className={`${CARD_COLORS[card]} text-white px-6 py-2 rounded-lg font-bold shadow-lg opacity-90 hover:opacity-100`}>
-                              Block with {card}
-                           </button>
-                      ))}
-                  </div>
-              )}
-               {/* Challenge Block */}
-               {gameState.turnPhase === TurnPhase.CHALLENGING_BLOCK && isMyTurn && (
-                  <div className="flex gap-2">
-                       <button onClick={() => handleChallenge(me.id)} className="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg font-bold">
-                          Challenge Block!
-                      </button>
-                       <button onClick={nextTurn} className="bg-slate-200 text-slate-600 px-6 py-2 rounded-lg font-bold">
-                          Accept Block
-                      </button>
-                  </div>
-               )}
+              {/* Bottom Interaction Bar */}
+              <div className="p-6 bg-white/30 backdrop-blur-md border-t border-white/40 z-20">
+                  {/* Interaction Buttons (Reaction) */}
+                  {gameState.turnPhase === TurnPhase.WAITING_FOR_INTERRUPT && !isMyTurn && !me.isDead && (
+                      <div className="flex gap-4 flex-wrap justify-center">
+                          <button onClick={() => { /* Wait/Pass */ }} className="bg-white hover:bg-slate-50 text-slate-600 px-8 py-4 rounded-2xl font-bold shadow-lg shadow-slate-200/50 transition-all hover:-translate-y-1">
+                              Pass
+                          </button>
+                          <button onClick={() => handleChallenge(me.id)} className="bg-red-500 hover:bg-red-600 text-white px-8 py-4 rounded-2xl font-bold shadow-xl shadow-red-200 transition-all hover:-translate-y-1 hover:shadow-red-300">
+                              Challenge!
+                          </button>
+                          {/* Show Block options if applicable */}
+                          {BLOCK_CLAIMS[gameState.pendingAction!.type]?.map(card => (
+                               <button key={card} onClick={() => handleBlock(me.id, card)} className={`${CARD_COLORS[card]} text-white px-8 py-4 rounded-2xl font-bold shadow-xl opacity-90 hover:opacity-100 hover:-translate-y-1 transition-all`}>
+                                  Block ({card})
+                               </button>
+                          ))}
+                      </div>
+                  )}
+                   {/* Challenge Block */}
+                   {gameState.turnPhase === TurnPhase.CHALLENGING_BLOCK && isMyTurn && (
+                      <div className="flex gap-4 justify-center">
+                           <button onClick={() => handleChallenge(me.id)} className="bg-red-500 hover:bg-red-600 text-white px-8 py-4 rounded-2xl font-bold shadow-xl shadow-red-200 transition-all hover:-translate-y-1">
+                              Challenge Block!
+                          </button>
+                           <button onClick={nextTurn} className="bg-white text-slate-600 px-8 py-4 rounded-2xl font-bold shadow-lg transition-all hover:bg-slate-50">
+                              Accept Block
+                          </button>
+                      </div>
+                   )}
+              </div>
 
                {/* Game Over Screen */}
                {gameState.winnerId && (
-                   <div className="absolute inset-0 bg-white/90 backdrop-blur z-50 flex flex-col items-center justify-center rounded-3xl">
-                       <h2 className="text-4xl font-black text-indigo-600 mb-2">GAME OVER</h2>
-                       <p className="text-2xl text-slate-700 mb-8">{getPlayer(gameState.winnerId)?.name} Wins!</p>
-                       <button onClick={onExit} className="bg-indigo-600 text-white px-8 py-3 rounded-full font-bold text-lg shadow-xl hover:bg-indigo-700 transition-colors">
-                           Return to Lobby
-                       </button>
+                   <div className="absolute inset-0 bg-white/80 backdrop-blur-xl z-50 flex flex-col items-center justify-center text-center p-8 animate-fade-in">
+                       <div className="bg-gradient-to-br from-white to-slate-50 p-10 rounded-[3rem] shadow-2xl border border-white/60">
+                           <h2 className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600 mb-4 drop-shadow-sm">VICTORY</h2>
+                           <p className="text-2xl font-bold text-slate-700 mb-8">{getPlayer(gameState.winnerId)?.name} wins the coup!</p>
+                           <button onClick={onExit} className="bg-indigo-600 text-white px-10 py-4 rounded-2xl font-bold text-lg shadow-xl shadow-indigo-200 hover:bg-indigo-700 hover:scale-105 transition-all">
+                               Return to Lobby
+                           </button>
+                       </div>
                    </div>
                )}
           </div>
 
           {/* Right: My Area & Actions */}
-          <div className="md:col-span-3 flex flex-col gap-4">
+          <div className="md:col-span-3 flex flex-col gap-6 min-h-0">
               {/* My Cards */}
               {renderPlayerArea(me)}
 
               {/* Action Menu */}
-              <div className="flex-1 bg-white rounded-xl shadow-lg p-4 flex flex-col gap-2 overflow-y-auto border border-slate-100">
-                  <h3 className="font-bold text-slate-400 text-xs uppercase tracking-widest mb-2">Actions</h3>
+              <div className="flex-1 bg-white/40 backdrop-blur-xl rounded-[2rem] border border-white/50 shadow-xl flex flex-col overflow-hidden">
+                  <div className="px-5 py-3 border-b border-white/30 bg-white/20">
+                      <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">Command Center</h3>
+                  </div>
                   
-                  {gameState.turnPhase === TurnPhase.CHOOSING_ACTION && isMyTurn ? (
-                      <div className="grid grid-cols-1 gap-2">
-                          {ACTIONS.map(action => (
-                              <button 
-                                key={action.type}
-                                disabled={me.coins < action.cost || (me.coins >= 10 && action.type !== ActionType.COUP)}
-                                onClick={() => {
-                                    if (action.type === ActionType.COUP || action.type === ActionType.ASSASSINATE || action.type === ActionType.STEAL) {
-                                        setActionSelection(action.type);
-                                        // Show target selection next
-                                    } else {
-                                        handleActionDeclare(me.id, action.type);
-                                    }
-                                }}
-                                className={`text-left p-3 rounded-lg border transition-all ${
-                                    me.coins < action.cost ? 'opacity-30 cursor-not-allowed bg-slate-50' : 
-                                    'hover:bg-indigo-50 border-slate-200 hover:border-indigo-300'
-                                }`}
-                              >
-                                  <div className="font-bold text-sm text-slate-800">{action.type}</div>
-                                  <div className="text-xs text-slate-500">{action.description}</div>
-                              </button>
-                          ))}
-                      </div>
-                  ) : gameState.turnPhase === TurnPhase.EXCHANGING_CARDS && isMyTurn ? (
-                      <div className="flex flex-col gap-2">
-                          <p className="text-sm font-bold text-indigo-700">Select {me.hand.filter(c => !c.isRevealed).length} cards to KEEP:</p>
-                          <div className="flex flex-wrap gap-1 justify-center">
-                                {[...me.hand.filter(c => !c.isRevealed), ...exchangeCards].map((card, i) => (
-                                    <div key={card.id} onClick={() => toggleExchangeSelection(card.id)} className={`scale-75 origin-top cursor-pointer transition-all ${selectedExchangeIds.includes(card.id) ? 'ring-4 ring-emerald-500 rounded-lg transform -translate-y-2' : 'opacity-80 hover:opacity-100'}`}>
-                                        <CardComponent type={card.type} isRevealed={true} />
+                  <div className="flex-1 overflow-y-auto p-4 scrollbar-hide relative">
+                    {gameState.turnPhase === TurnPhase.CHOOSING_ACTION && isMyTurn ? (
+                        <div className="grid grid-cols-1 gap-3">
+                            {ACTIONS.map(action => (
+                                <button 
+                                  key={action.type}
+                                  disabled={me.coins < action.cost || (me.coins >= 10 && action.type !== ActionType.COUP)}
+                                  onClick={() => {
+                                      if (action.type === ActionType.COUP || action.type === ActionType.ASSASSINATE || action.type === ActionType.STEAL) {
+                                          setActionSelection(action.type);
+                                      } else {
+                                          handleActionDeclare(me.id, action.type);
+                                      }
+                                  }}
+                                  className={`group relative text-left p-4 rounded-2xl border transition-all duration-300 ${
+                                      me.coins < action.cost ? 'opacity-40 cursor-not-allowed bg-slate-100 border-transparent' : 
+                                      'bg-white/70 hover:bg-white border-white/60 hover:border-indigo-200 hover:shadow-lg shadow-sm hover:-translate-y-0.5'
+                                  }`}
+                                >
+                                    <div className="flex justify-between items-start">
+                                        <div className="font-bold text-slate-800 group-hover:text-indigo-700 transition-colors">{action.type}</div>
+                                        {action.cost > 0 && <div className="text-xs font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full group-hover:bg-indigo-100 group-hover:text-indigo-600">{action.cost} 💰</div>}
                                     </div>
-                                ))}
-                          </div>
-                          <button 
-                            onClick={handleHumanExchange} 
-                            disabled={selectedExchangeIds.length !== me.hand.filter(c => !c.isRevealed).length}
-                            className="bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white p-3 rounded-xl font-bold mt-2"
-                          >
-                              Confirm Exchange
-                          </button>
-                      </div>
-                  ) : (
-                      <div className="flex items-center justify-center h-full text-slate-400 text-sm italic">
-                          {isMyTurn ? "Select a target..." : "Waiting for opponent..."}
-                      </div>
-                  )}
+                                    <div className="text-xs text-slate-500 mt-1 font-medium group-hover:text-slate-600">{action.description}</div>
+                                </button>
+                            ))}
+                        </div>
+                    ) : gameState.turnPhase === TurnPhase.EXCHANGING_CARDS && isMyTurn ? (
+                        <div className="flex flex-col gap-4 h-full">
+                            <p className="text-sm font-bold text-indigo-700 bg-indigo-50 p-3 rounded-xl text-center">Select {me.hand.filter(c => !c.isRevealed).length} cards to KEEP:</p>
+                            <div className="flex flex-wrap gap-2 justify-center flex-1 content-center">
+                                  {[...me.hand.filter(c => !c.isRevealed), ...exchangeCards].map((card, i) => (
+                                      <div key={card.id} onClick={() => toggleExchangeSelection(card.id)} className={`transition-all duration-300 cursor-pointer ${selectedExchangeIds.includes(card.id) ? 'scale-90 ring-4 ring-emerald-400 rounded-xl shadow-lg z-10' : 'scale-75 opacity-70 hover:opacity-100 hover:scale-80 hover:z-10'}`}>
+                                          <CardComponent type={card.type} isRevealed={true} />
+                                      </div>
+                                  ))}
+                            </div>
+                            <button 
+                              onClick={handleHumanExchange} 
+                              disabled={selectedExchangeIds.length !== me.hand.filter(c => !c.isRevealed).length}
+                              className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white py-4 rounded-2xl font-bold shadow-lg shadow-emerald-200 hover:shadow-xl hover:-translate-y-1 transition-all"
+                            >
+                                Confirm Exchange
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col items-center justify-center h-full text-slate-400 space-y-4">
+                            <div className="w-12 h-12 rounded-full border-4 border-slate-200 border-t-indigo-400 animate-spin"></div>
+                            <span className="font-bold text-sm tracking-widest uppercase">{isMyTurn ? "Select a target..." : "Waiting for opponent..."}</span>
+                        </div>
+                    )}
 
-                  {/* Target Selection Overlay */}
-                  {actionSelection && isMyTurn && (
-                      <div className="absolute inset-0 bg-white/95 z-10 flex flex-col p-4 rounded-xl">
-                          <h3 className="font-bold mb-4">Select Target for {actionSelection}</h3>
-                          {gameState.players.filter(p => p.id !== me.id && !p.isDead).map(opp => (
-                              <button key={opp.id} onClick={() => {
-                                  handleActionDeclare(me.id, actionSelection, opp.id);
-                                  setActionSelection(null);
-                              }} className="w-full p-4 bg-slate-100 hover:bg-slate-200 rounded-lg mb-2 font-bold text-left">
-                                  {opp.name} ({opp.coins} coins)
-                              </button>
-                          ))}
-                          <button onClick={() => setActionSelection(null)} className="mt-auto text-slate-500 underline">Cancel</button>
-                      </div>
-                  )}
+                    {/* Target Selection Overlay */}
+                    {actionSelection && isMyTurn && (
+                        <div className="absolute inset-0 bg-white/90 backdrop-blur-md z-20 flex flex-col p-6 animate-fade-in">
+                            <h3 className="font-black text-xl text-slate-800 mb-6 text-center">Select Target for <span className="text-indigo-600 block">{actionSelection}</span></h3>
+                            <div className="space-y-3 flex-1 overflow-y-auto">
+                              {gameState.players.filter(p => p.id !== me.id && !p.isDead).map(opp => (
+                                  <button key={opp.id} onClick={() => {
+                                      handleActionDeclare(me.id, actionSelection, opp.id);
+                                      setActionSelection(null);
+                                  }} className="w-full p-4 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 hover:border-indigo-300 rounded-2xl font-bold text-left transition-all hover:translate-x-1 flex justify-between items-center group">
+                                      <span className="text-slate-800 group-hover:text-indigo-800">{opp.name}</span>
+                                      <span className="bg-white px-2 py-1 rounded-lg text-xs text-indigo-600 font-bold shadow-sm">{opp.coins} 💰</span>
+                                  </button>
+                              ))}
+                            </div>
+                            <button onClick={() => setActionSelection(null)} className="mt-4 w-full py-3 text-slate-400 font-bold hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all">Cancel Selection</button>
+                        </div>
+                    )}
+                  </div>
               </div>
           </div>
       </div>

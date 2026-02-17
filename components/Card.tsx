@@ -11,10 +11,12 @@ interface CardProps {
 }
 
 export const Card: React.FC<CardProps> = ({ type, isRevealed, className = '', onClick, selectable }) => {
-  const baseClasses = "relative w-24 h-36 rounded-lg shadow-md border-2 transition-all duration-300 transform preserve-3d cursor-default flex flex-col items-center justify-center p-2 text-center select-none";
-  const revealedClasses = `${CARD_COLORS[type]} border-slate-700 text-white`;
-  const hiddenClasses = "bg-slate-800 border-slate-600 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]";
-  const hoverClasses = selectable ? "hover:scale-105 hover:shadow-xl cursor-pointer ring-2 ring-offset-2 ring-indigo-500" : "";
+  const baseClasses = "relative w-24 h-36 rounded-2xl shadow-lg border transition-all duration-500 transform preserve-3d cursor-default flex flex-col items-center justify-center p-2 text-center select-none overflow-hidden group";
+  
+  // Refined colors for glass look inside card
+  const revealedClasses = `${CARD_COLORS[type]} border-white/20 text-white`;
+  const hiddenClasses = "bg-slate-800 border-slate-700";
+  const hoverClasses = selectable ? "hover:scale-105 hover:shadow-2xl cursor-pointer ring-4 ring-offset-2 ring-indigo-400" : "";
 
   return (
     <div 
@@ -23,19 +25,32 @@ export const Card: React.FC<CardProps> = ({ type, isRevealed, className = '', on
     >
       {isRevealed ? (
         <>
-          <div className="font-bold text-sm uppercase tracking-wider mb-2">{type}</div>
-          <div className="text-[10px] leading-tight opacity-90">{CARD_DESCRIPTIONS[type]}</div>
-          {/* Icon Placeholder - Simple SVGs would be better, using Text for now */}
-          <div className="mt-2 text-2xl">
-             {type === CardType.DUKE && "💰"}
-             {type === CardType.ASSASSIN && "🗡️"}
-             {type === CardType.CAPTAIN && "🏴‍☠️"}
-             {type === CardType.AMBASSADOR && "🤝"}
-             {type === CardType.CONTESSA && "🛡️"}
+          {/* Subtle gradient overlay for gloss */}
+          <div className="absolute inset-0 bg-gradient-to-tr from-black/10 to-white/20 pointer-events-none"></div>
+          
+          <div className="relative z-10 flex flex-col h-full justify-between py-2">
+            <div className="font-black text-xs uppercase tracking-widest opacity-80">{type}</div>
+            
+            <div className="text-4xl drop-shadow-md transform group-hover:scale-110 transition-transform duration-300">
+               {type === CardType.DUKE && "💰"}
+               {type === CardType.ASSASSIN && "🗡️"}
+               {type === CardType.CAPTAIN && "🏴‍☠️"}
+               {type === CardType.AMBASSADOR && "🤝"}
+               {type === CardType.CONTESSA && "🛡️"}
+            </div>
+
+            <div className="text-[9px] font-bold leading-tight opacity-90 px-1 bg-black/10 rounded py-1 border border-white/10">
+              {CARD_DESCRIPTIONS[type]}
+            </div>
           </div>
         </>
       ) : (
-        <div className="text-slate-500 font-bold text-xl opacity-20">COUP</div>
+        <>
+           {/* Card Back Pattern */}
+           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-slate-400 to-slate-900"></div>
+           <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-30"></div>
+           <div className="relative z-10 text-slate-600 font-black text-xl tracking-widest opacity-30 rotate-90">COUP</div>
+        </>
       )}
     </div>
   );
